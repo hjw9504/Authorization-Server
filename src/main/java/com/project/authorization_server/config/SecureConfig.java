@@ -94,24 +94,7 @@ public class SecureConfig implements AuthenticationProvider {
 
     @Bean
     public RegisteredClientRepository registeredClientRepository() {
-        RegisteredClient oidcClient = RegisteredClient.withId(UUID.randomUUID().toString())
-                .clientId("test-client")
-                .clientSecret("{noop}test-secret")
-                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
-                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
-                .redirectUri("http://localhost:8081/callback")
-                .postLogoutRedirectUri("http://localhost:8080/")
-                .scope(OidcScopes.PROFILE)
-                .scope(OidcScopes.OPENID)
-                .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(Duration.ofHours(1))
-                        .reuseRefreshTokens(false).build())
-                .clientSettings(ClientSettings.builder()
-                        .requireAuthorizationConsent(true)
-                        .requireProofKey(false).build())
-                .build();
-
-        return new InMemoryRegisteredClientRepository(oidcClient);
+        return new InMemoryRegisteredClientRepository(authUserService.getRegisteredClientFromDB("spring-oauth2"));
     }
 
     @Bean
