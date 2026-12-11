@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>회원 토큰 · Auth Server</title>
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<header><div class="bar">
+    <span class="brand">Auth Server</span>
+    <form method="post" th:action="@{/logout}"><button class="quiet">로그아웃</button></form>
+</div></header>
+<main>
+    <h1>회원 토큰</h1>
+    <div th:if="${tokens != null}">
+        <p class="member">회원 ID <code th:text="${tokens.memberId}"></code></p>
+        <details class="panel"><summary>액세스 토큰 <small>Access token</small></summary>
+            <textarea readonly aria-label="액세스 토큰" rows="6" th:text="${tokens.accessToken}"></textarea>
+        </details>
+        <details class="panel"><summary>리프레시 토큰 <small>Refresh token</small></summary>
+            <textarea readonly aria-label="리프레시 토큰" rows="3" th:text="${tokens.refreshToken}"></textarea>
+        </details>
+    </div>
+    <p class="panel" th:if="${tokens == null}">토큰을 발급받으려면 <a th:href="@{/login}">다시 로그인</a>하세요.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,45 @@
+:root {
+    color-scheme: dark;
+    --line: #343d47;
+    --mint: #99ecc6;
+    font-family: Inter, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #11161c;
+    color: #edf4f1;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+header { border-bottom: 1px solid var(--line); }
+.bar {
+    max-width: 68rem;
+    margin: auto;
+    padding: 1.1rem clamp(1.25rem, 5vw, 3rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4.5rem;
+}
+.brand { font-weight: 750; letter-spacing: -.035em; }
+.brand::before { content: ""; display: inline-block; width: .65em; height: .65em; background: var(--mint); border-radius: 50%; margin-right: .65em; }
+main { width: min(44rem, calc(100% - 2.5rem)); margin: clamp(3rem, 10vh, 7rem) auto; }
+.login { max-width: 25rem; }
+h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.06em; margin: 0 0 1.5rem; }
+.panel { background: #1b222b; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; margin-bottom: .85rem; }
+label { display: block; margin-bottom: .5rem; font-weight: 600; }
+input, textarea {
+    width: 100%; font: inherit; color: inherit; background: #11171e;
+    border: 1px solid #596370; border-radius: .5rem; padding: .8rem;
+}
+input { margin-bottom: 1.25rem; }
+button, summary { cursor: pointer; font: inherit; }
+button { border-radius: .5rem; padding: .6rem 1rem; }
+.primary { background: var(--mint); color: #10291e; width: 100%; border: 0; padding: .85rem; font-weight: 700; }
+.quiet { background: transparent; color: inherit; border: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.member, small { color: #b5c2ca; }
+.member { margin-bottom: 2rem; overflow-wrap: anywhere; }
+code, a, summary::marker { color: var(--mint); }
+code { margin-left: .5rem; }
+summary { font-weight: 650; }
+small { display: inline-block; font-weight: 400; margin-left: .4rem; }
+textarea { display: block; margin-top: 1rem; resize: vertical; font: .9rem/1.6 monospace; }
+.error { color: #ffb8ad; }

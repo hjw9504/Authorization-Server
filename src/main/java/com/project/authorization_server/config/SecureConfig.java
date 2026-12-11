@@ -6,10 +6,16 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.project.authorization_server.service.AuthUserService;
+import com.project.authorization_server.service.MemberTokenService;
+import com.project.authorization_server.repository.MemberRepository;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.core.context.SecurityContextHolder;
+import jakarta.servlet.DispatcherType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -79,16 +85,35 @@ public class SecureConfig implements AuthenticationProvider {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http)
+    public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, MemberRepository members, MemberTokenService tokens)
             throws Exception {
+        var redirect = new SavedRequestAwareAuthenticationSuccessHandler();
         http
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/user/login", "/token/refresh", "/token/verify"))
                 .authorizeHttpRequests((authorize) -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/.well-known/appspecific/com.chrome.devtools.json").permitAll()
+                        .requestMatchers("/login", "/css/auth.css", "/user/login", "/token/refresh", "/token/verify", "/token/public-key").permitAll()
                         .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 // Form login handles the redirect to the login page from the
                 // authorization server filter chain
-                .formLogin(Customizer.withDefaults());
+                .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
+                    var session = request.getSession();
+                    try {
+                        var member = members.findUserByUserId(authentication.getName());
+                        session.setAttribute(MemberTokenService.Tokens.class.getName(),
+                                tokens.issue(member.getMemberId(), null));
+                    } catch (RuntimeException ex) {
+                        session.invalidate();
+                        SecurityContextHolder.clearContext();
+                        log.error("Could not issue tokens after form login", ex);
+                        response.sendError(503, "Login temporarily unavailable");
+                        return;
+                    }
+                    redirect.onAuthenticationSuccess(request, response, authentication);
+                }));
 
         return http.build();
     }
