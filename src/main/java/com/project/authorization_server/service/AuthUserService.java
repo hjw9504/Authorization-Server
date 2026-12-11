@@ -19,7 +19,6 @@ import org.springframework.security.oauth2.server.authorization.settings.TokenSe
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,30 +42,21 @@ public class AuthUserService implements UserDetailsService {
         MemberVo memberVo = repository.findUserByUserId(username);
         if (memberVo == null) {
             log.info("User Not Found: {}", username);
-            return null;
+            throw new UsernameNotFoundException("User not found");
         }
 
         UserDetails userDetails = User.builder()
                 .username(memberVo.getUserId())
                 .password(memberVo.getUserPw())
-                .roles("USER")
+                .authorities(getGrantedAuthorities(memberVo.getRole()))
                 .build();
 
         return userDetails;
     }
 
     public List<GrantedAuthority> getGrantedAuthorities(String role) {
-        List<GrantedAuthority> grantedAuthorities = new ArrayList<>();
-
-        switch(role) {
-            case "USER":
-                grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_"+"USER"));
-            case "ADMIN":
-                grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_"+"ADMIN"));
-            default:
-                grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_"+"USER"));
-        }
-        return grantedAuthorities;
+        String authority = "ADMIN".equals(role) ? "ROLE_ADMIN" : "ROLE_USER";
+        return List.of(new SimpleGrantedAuthority(authority));
     }
 
     public RegisteredClient getRegisteredClientFromDB(String clientId) {

@@ -13,6 +13,11 @@ public class AuthController {
         return "Hello";
     }
 
+    @GetMapping("/admin")
+    public String getAdminPage() {
+        return "Admin";
+    }
+
     @GetMapping("/init")
     public String getInitPage() {
         log.info("Init Page");

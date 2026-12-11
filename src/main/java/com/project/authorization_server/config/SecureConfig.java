@@ -83,6 +83,7 @@ public class SecureConfig implements AuthenticationProvider {
             throws Exception {
         http
                 .authorizeHttpRequests((authorize) -> authorize
+                        .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 // Form login handles the redirect to the login page from the
@@ -150,7 +151,7 @@ public class SecureConfig implements AuthenticationProvider {
         }
 
         return new UsernamePasswordAuthenticationToken(authentication.getPrincipal(), authentication.getCredentials(),
-                authUserService.getGrantedAuthorities("USER"));
+                userDetails.getAuthorities());
     }
 
     @Override
