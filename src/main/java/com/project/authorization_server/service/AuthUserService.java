@@ -64,6 +64,7 @@ public class AuthUserService implements UserDetailsService {
                 .clientId("spring-oauth2")
                 .clientSecret("{noop}spring-oauth2-secret")
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .redirectUri("http://localhost:8080/oauth/callback/oauth2")

@@ -26,3 +26,6 @@ replay_pid*
 # Gradle project cache and build output
 /.gradle/
 /build/
+
+# IntelliJ IDEA project settings
+.idea/

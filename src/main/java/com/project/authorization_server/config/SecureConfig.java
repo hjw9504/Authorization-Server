@@ -6,10 +6,7 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.project.authorization_server.service.AuthUserService;
-import com.project.authorization_server.service.MemberTokenService;
 import com.project.authorization_server.repository.MemberRepository;
-import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
-import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.DispatcherType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -41,6 +38,13 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.InMemoryOAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -85,35 +89,19 @@ public class SecureConfig implements AuthenticationProvider {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, MemberRepository members, MemberTokenService tokens)
+    public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http)
             throws Exception {
-        var redirect = new SavedRequestAwareAuthenticationSuccessHandler();
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/user/login", "/token/refresh", "/token/verify"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/token/verify"))
                 .authorizeHttpRequests((authorize) -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/.well-known/appspecific/com.chrome.devtools.json").permitAll()
-                        .requestMatchers("/login", "/css/auth.css", "/user/login", "/token/refresh", "/token/verify", "/token/public-key").permitAll()
-                        .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/login", "/css/auth.css", "/token/verify").permitAll()
                         .anyRequest().authenticated()
                 )
                 // Form login handles the redirect to the login page from the
                 // authorization server filter chain
-                .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
-                    var session = request.getSession();
-                    try {
-                        var member = members.findUserByUserId(authentication.getName());
-                        session.setAttribute(MemberTokenService.Tokens.class.getName(),
-                                tokens.issue(member.getMemberId(), null));
-                    } catch (RuntimeException ex) {
-                        session.invalidate();
-                        SecurityContextHolder.clearContext();
-                        log.error("Could not issue tokens after form login", ex);
-                        response.sendError(503, "Login temporarily unavailable");
-                        return;
-                    }
-                    redirect.onAuthenticationSuccess(request, response, authentication);
-                }));
+                .formLogin(form -> form.loginPage("/login"));
 
         return http.build();
     }
@@ -121,6 +109,20 @@ public class SecureConfig implements AuthenticationProvider {
     @Bean
     public RegisteredClientRepository registeredClientRepository() {
         return new InMemoryRegisteredClientRepository(authUserService.getRegisteredClientFromDB("spring-oauth2"));
+    }
+
+    @Bean
+    public OAuth2AuthorizationService authorizationService() {
+        return new InMemoryOAuth2AuthorizationService();
+    }
+
+    @Bean
+    public OAuth2TokenCustomizer<JwtEncodingContext> memberSubject(MemberRepository members) {
+        return context -> {
+            var member = members.findUserByUserId(context.getPrincipal().getName());
+            if (member == null) throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+            context.getClaims().subject(member.getMemberId());
+        };
     }
 
     @Bean
